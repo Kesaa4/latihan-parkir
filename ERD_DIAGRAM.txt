@@ -1,0 +1,143 @@
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                    DIAGRAM ERD APLIKASI PARKIR                                ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+┌─────────────────────────┐
+│   tb_kendaraan          │
+├─────────────────────────┤
+│ • id_kendaraan (PK)     │
+│   plat_nomor            │
+│   jenis_kendaraan       │
+│   warna                 │
+│   pemilik               │
+│ ○ id_user (FK)          │
+└──────────┬──────────────┘
+           │
+           │ 1:N
+           │
+           ▼
+┌─────────────────────────┐         ┌─────────────────────────┐
+│   tb_transaksi          │         │   tb_tarif              │
+├─────────────────────────┤         ├─────────────────────────┤
+│ • id_parkir (PK)        │◄────────┤ • id_tarif (PK)         │
+│ ○ id_kendaraan (FK)     │   N:1   │   jenis_kendaraan       │
+│   waktu_masuk           │         │   tarif_per_jam         │
+│   waktu_keluar          │         └─────────────────────────┘
+│ ○ id_tarif (FK)         │
+│   durasi_jam            │
+│   biaya_total           │
+│   status                │
+│ ○ id_user (FK)          │
+│ ○ id_area (FK)          │
+└──────────┬──────────────┘
+           │
+           │ N:1
+           │
+           ▼
+┌─────────────────────────┐
+│   tb_user               │
+├─────────────────────────┤
+│ • id_user (PK)          │
+│   nama_lengkap          │
+│   username              │
+│   password              │
+│   role                  │
+│   status_aktif          │
+└──────────┬──────────────┘
+           │
+           │ 1:N
+           │
+           ▼
+┌─────────────────────────┐
+│   tb_log_aktivitas      │
+├─────────────────────────┤
+│ • id_log (PK)           │
+│ ○ id_user (FK)          │
+│   aktivitas             │
+│   waktu_aktivitas       │
+└─────────────────────────┘
+
+┌─────────────────────────┐
+│   tb_area_parkir        │
+├─────────────────────────┤
+│ • id_area (PK)          │
+│   nama_area             │
+│   kapasitas             │
+│   terisi                │
+└──────────┬──────────────┘
+           │
+           │ 1:N
+           │
+           ▼
+     (tb_transaksi)
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                           KETERANGAN SIMBOL                                   ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+• = Primary Key (PK)
+○ = Foreign Key (FK)
+1:N = Relasi One to Many
+N:1 = Relasi Many to One
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                           RELASI ANTAR TABEL                                  ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+1. tb_user (1) ──────► (N) tb_kendaraan
+   Satu user dapat mendaftarkan banyak kendaraan
+
+2. tb_user (1) ──────► (N) tb_transaksi
+   Satu petugas dapat melayani banyak transaksi
+
+3. tb_user (1) ──────► (N) tb_log_aktivitas
+   Satu user dapat memiliki banyak log aktivitas
+
+4. tb_kendaraan (1) ──────► (N) tb_transaksi
+   Satu kendaraan dapat memiliki banyak transaksi parkir
+
+5. tb_tarif (1) ──────► (N) tb_transaksi
+   Satu tarif dapat digunakan di banyak transaksi
+
+6. tb_area_parkir (1) ──────► (N) tb_transaksi
+   Satu area parkir dapat menampung banyak transaksi
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                        ALUR DATA TRANSAKSI PARKIR                             ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+KENDARAAN MASUK:
+1. Petugas (tb_user) input data kendaraan baru atau pilih dari tb_kendaraan
+2. Sistem cek kapasitas di tb_area_parkir
+3. Sistem buat record baru di tb_transaksi dengan status "masuk"
+4. Sistem update field "terisi" di tb_area_parkir (+1)
+5. Sistem catat aktivitas di tb_log_aktivitas
+
+KENDARAAN KELUAR:
+1. Petugas pilih transaksi dengan status "masuk"
+2. Sistem ambil data tarif dari tb_tarif berdasarkan jenis kendaraan
+3. Sistem hitung durasi parkir (waktu_keluar - waktu_masuk)
+4. Sistem hitung biaya_total (durasi × tarif_per_jam)
+5. Sistem update status menjadi "keluar" di tb_transaksi
+6. Sistem update field "terisi" di tb_area_parkir (-1)
+7. Sistem catat aktivitas di tb_log_aktivitas
+8. Sistem generate struk parkir
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                          ATURAN BISNIS (BUSINESS RULES)                       ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+1. Setiap kendaraan harus terdaftar di tb_kendaraan sebelum transaksi
+2. Satu kendaraan hanya bisa memiliki 1 transaksi aktif (status "masuk")
+3. Area parkir tidak boleh melebihi kapasitas maksimal
+4. Tarif dihitung per jam, pembulatan ke atas (ceiling)
+5. Minimal durasi parkir adalah 1 jam
+6. Setiap transaksi harus dilayani oleh petugas yang login
+7. Log aktivitas dicatat untuk setiap aksi penting (login, logout, transaksi)
+8. Password user harus di-hash sebelum disimpan
+9. User yang status_aktif = 0 tidak bisa login
+10. Role menentukan akses menu dan fitur
